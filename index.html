@@ -7,7 +7,7 @@
 <meta name="claude:search" content="가상 동네에서 신호등 잔여시간과 언덕 경사를 함께 계산해 가장 빨리 걷는 길을 실시간으로 보여주는 보행 길찾기 데모입니다. 지도에서 출발지와 도착지를 고르고 걷기를 시작하면 최단거리 길과 나란히 비교됩니다. 파란 머리띠와 언덕 등고선 지도, 초록·빨강 신호가 있는 보행 내비게이션 시뮬레이터입니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c111d);--ink:light-dark(#14181f,#eef1f7);--soft:light-dark(#565d69,#a7b0c2);--line:light-dark(#d9dbdf,#2c364a);--blue:light-dark(#0b4fd6,#6ea0ff);--band:light-dark(#0b4fd6,#0a3a9e);--go:light-dark(#0b9a50,#2fce7c);--stop:light-dark(#d92b2b,#ff6459);--hill:light-dark(#d9772f,#e08a48);--land:light-dark(#eceade,#182031);--road:light-dark(#fff,#3a465f);--bld:light-dark(#d5d2c4,#26314a);--park:light-dark(#bcd9a8,#23482f);--tree:light-dark(#6fa862,#3b7a4b);--code:light-dark(#f1f2f4,#151c2b)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c111d);--ink:light-dark(#14181f,#eef1f7);--soft:light-dark(#565d69,#a7b0c2);--line:light-dark(#d9dbdf,#2c364a);--blue:light-dark(#0b4fd6,#6ea0ff);--band:light-dark(#0b4fd6,#0a3a9e);--go:light-dark(#0b9a50,#2fce7c);--stop:light-dark(#d92b2b,#ff6459);--hill:light-dark(#d9772f,#e08a48);--land:light-dark(#eceade,#182031);--side:light-dark(#fff,#4d5a76);--road:light-dark(#6d737e,#232b3d);--bld:light-dark(#d5d2c4,#26314a);--park:light-dark(#bcd9a8,#23482f);--tree:light-dark(#6fa862,#3b7a4b);--code:light-dark(#f1f2f4,#151c2b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;word-break:keep-all}
@@ -53,7 +53,7 @@ legend{float:left;padding:0;color:var(--soft);font-size:15px}
 <main class="wrap">
 <section aria-label="지도">
   <svg id="map" role="group" aria-label="가상 동네 지도. 교차로를 눌러 도착지를 고릅니다."></svg>
-  <p class="note key">십자의 <b style="color:var(--go)">초록 방향</b>은 지금 건널 수 있고 <b style="color:var(--stop)">빨강 방향</b>은 기다려야 합니다. 숫자는 신호가 바뀔 때까지 남은 초입니다. 동네와 신호는 모두 가상이라 실제 길 안내에는 쓸 수 없습니다.</p>
+  <p class="note key"><b style="color:var(--go)">초록 횡단보도</b>는 지금 건널 수 있고, 깜빡이거나 <b style="color:var(--stop)">빨간 횡단보도</b> 앞에서는 멈춥니다. 숫자는 켜져 있는 초록불이 꺼질 때까지 남은 초입니다. 동네와 신호는 모두 가상이라 실제 길 안내에는 쓸 수 없습니다.</p>
   <div class="bar">
     <fieldset><legend>지도 누르면</legend><div class="seg"><label><input type="radio" name="pick" id="pick-d" value="dest" checked>도착지</label><label><input type="radio" name="pick" id="pick-s" value="start">출발지</label></div></fieldset>
     <fieldset><legend>걸음</legend><div class="seg"><label><input type="radio" name="pace" id="pace-1" value="3.6">천천히</label><label><input type="radio" name="pace" id="pace-2" value="4.5" checked>보통</label><label><input type="radio" name="pace" id="pace-3" value="5.6">빠르게</label></div></fieldset>
@@ -90,16 +90,17 @@ dl{margin:10px 0 0}dt{font-weight:700;margin-top:12px}dd{margin:0;color:var(--so
 <section class="api"><div class="wrap">
   <div><div class="hd"><h2>가상 API 응답 <span id="apin" style="font-weight:400"></span></h2><button id="copy" type="button">복사</button></div><pre id="json" tabindex="0"></pre></div>
   <div><h2>계산 방법</h2><dl>
-    <dt>신호</dt><dd>교차로에서 나가려는 방향의 보행신호가 초록이고 7초 이상 남았을 때만 건넙니다. 신호 길이는 매번 평균에서 최대 10%까지 달라져, 걷는 중에도 동선이 바뀔 수 있습니다.</dd>
+    <dt>신호</dt><dd>인도와 모퉁이는 신호 없이 걷고, 횡단보도는 초록불일 때만 건너기 시작합니다. 빨간불이거나 초록불이 깜빡이면 횡단보도 앞에서 기다립니다. 초록불 길이는 매번 평균에서 최대 10%까지 달라져, 걷는 중에도 동선이 바뀔 수 있습니다.</dd>
     <dt>언덕</dt><dd>경사별 보행속도 공식인 토블러 함수(Tobler's hiking function)를 씁니다. 오르막과 가파른 내리막은 느려지고, 아주 완만한 내리막은 조금 빨라집니다.</dd>
     <dt>동선</dt><dd>도착 시각에 맞춰 신호 대기를 더하는 다익스트라 알고리즘(Dijkstra's algorithm)으로 모든 길 중 예상 시간이 가장 짧은 길을 고릅니다.</dd>
-    <dt>필드</dt><dd>RmdrCs는 잔여시간(0.1초 단위), StatNm은 점등 상태입니다. 앞의 nt, et, st, wt는 북, 동, 남, 서이고 이 데모에서는 걸어가는 방향을 뜻합니다.</dd>
+    <dt>필드</dt><dd>RmdrCs는 잔여시간(0.1초 단위), StatNm은 점등 상태입니다. clearance는 초록 점멸입니다. 앞의 nt, et, st, wt는 이 데모에서 교차로의 북, 동, 남, 서쪽 횡단보도를 뜻합니다.</dd>
   </dl></div>
 </div></section>
 
 <script>
 {
-const $=i=>document.getElementById(i), NEED=7, CLR=4, COLS=5, ROWS=4;
+const $=i=>document.getElementById(i), COLS=5, ROWS=4;
+const CW=14, FLASH=15, RED=2; // 횡단보도 길이(m), 초록 점멸(초), 모두 빨간불(초)
 /* ---------- 가상 동네 ---------- */
 const names='강변입구,시장앞,은행나무길,우체국앞,기차역,공원서문,공원동문,언덕마루,도서관앞,역남쪽,학교앞,공원남문,언덕아래,병원앞,체육관앞,우리집앞,빵집앞,놀이터앞,약국앞,버스터미널'.split(',');
 const jx=[0,6,-8,5,0,4,-6,7,-5,3,-3,8,-4,6,-2,2,-7,5,-6,0], jy=[4,-6,5,-3,6,-5,7,-4,6,-6,5,-3,6,-7,3,0,5,-6,4,-3];
@@ -107,134 +108,163 @@ const X=[0,130,255,395,520], Y=[0,130,260,395];
 const N=names.map((nm,i)=>({i,nm,c:i%COLS,r:i/COLS|0,x:X[i%COLS]+jx[i],y:Y[i/COLS|0]+jy[i],nb:{}}));
 const cut=new Set(['6-11','3-8']);
 N.forEach(a=>{for(const [d,o,j,ok] of [['et','wt',a.i+1,a.c<COLS-1],['st','nt',a.i+COLS,a.r<ROWS-1]])if(ok&&!cut.has(a.i+'-'+j)){a.nb[d]=j;N[j].nb[o]=a.i}});
-const DN={nt:'북쪽',et:'동쪽',st:'남쪽',wt:'서쪽'}, DA={nt:0,et:90,st:180,wt:270};
-const dirOf=(u,v)=>Object.keys(N[u].nb).find(d=>N[u].nb[d]===v);
+const DN={nt:'북쪽',et:'동쪽',st:'남쪽',wt:'서쪽'}, DA={nt:0,et:90,st:180,wt:270}, ARMS=['nt','et','st','wt'];
 const hills=[{x:268,y:185,a:92,b:82,k:1},{x:455,y:75,a:55,b:50,k:.35}];
 const S={start:15,dest:4,pace:4.5,rate:1,hill:32,pick:'dest'};
 const alt=(x,y)=>hills.reduce((s,h)=>s+S.hill*h.k*Math.exp(-(((x-h.x)/h.a)**2+((y-h.y)/h.b)**2)/2),0);
-const len=(u,v)=>Math.hypot(N[u].x-N[v].x,N[u].y-N[v].y);
 const base=()=>S.pace/3.6;
-function speed(u,v,p){ // 토블러 함수, 평지 속도로 맞춤
-  const a=N[u],b=N[v],e=.02,at=q=>alt(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q);
-  const g=(at(p+e)-at(p-e))/(2*e*len(u,v));
+/* 교차로마다 모퉁이 4곳(0 북서, 1 북동, 2 남동, 3 남서). 인도는 신호 없이, 횡단보도는 신호를 보고 지난다 */
+const SX=[-1,1,1,-1], SY=[-1,-1,1,1];
+const V=N.flatMap(a=>SX.map((_,c)=>({i:a.i,c,x:a.x+SX[c]*CW/2,y:a.y+SY[c]*CW/2,out:[]})));
+const join=(p,q,o)=>{const L=Math.hypot(V[p].x-V[q].x,V[p].y-V[q].y);V[p].out.push({v:q,L,...o});V[q].out.push({v:p,L,...o,d:o.d&&{et:'wt',st:'nt'}[o.d]})};
+for(const a of N){const i=a.i*4;
+  ARMS.forEach((arm,c)=>join(i+c,i+(c+1)%4,{arm:arm in a.nb?arm:null,at:a.i,turn:!(arm in a.nb)}));
+  if('et' in a.nb){const j=a.nb.et*4;join(i+1,j,{d:'et'});join(i+2,j+3,{d:'et'})}
+  if('st' in a.nb){const j=a.nb.st*4;join(i+3,j,{d:'st'});join(i+2,j+1,{d:'st'})}}
+const link=(u,v)=>V[u].out.find(e=>e.v===v), node=v=>v>>2;
+function speed(u,v,p){ // 토블러 함수, 평지 속도로 맞춤. 교차로 안은 평지로 본다
+  if(node(u)===node(v))return base();
+  const a=V[u],b=V[v],e=.02,at=q=>alt(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q);
+  const g=(at(p+e)-at(p-e))/(2*e*link(u,v).L);
   return base()*Math.exp(-3.5*Math.abs(g+.05))/Math.exp(-.175);
 }
-function edge(u,v,p0=0){const n=16,L=len(u,v)*(1-p0);let t=0;for(let k=0;k<n;k++)t+=L/n/speed(u,v,p0+(1-p0)*(k+.5)/n);const flat=L/base();return{t,flat,hill:t-flat}}
+function edge(u,v,p0=0){const n=node(u)===node(v)?1:12,L=link(u,v).L*(1-p0);let t=0;for(let k=0;k<n;k++)t+=L/n/speed(u,v,p0+(1-p0)*(k+.5)/n);const flat=L/base();return{t,flat,hill:t-flat}}
+let memo={},memoKey='';
+const full=(u,v)=>{const key=S.pace+'/'+S.hill;if(key!==memoKey){memo={};memoKey=key}return memo[u+'-'+v]??=edge(u,v)};
 
 /* ---------- 가상 신호 API: 실제 연동 때는 fetchSignals()만 교체 ---------- */
 let T=Date.now()/1000; const rnd=(a,b)=>a+Math.random()*(b-a);
-const ctl=N.map(()=>{const e=Math.round(rnd(22,44)),n=Math.round(rnd(22,44)),dur=[e,CLR,n,CLR],ph=Math.random()*4|0;return{dur,ph,end:T+rnd(1,dur[ph])}});
-function runSignals(){for(const c of ctl)while(T>=c.end){c.ph=(c.ph+1)%4;c.end+=c.dur[c.ph]*(c.ph%2?1:rnd(.9,1.1))}}
+/* 단계 0~2: 북·남쪽 횡단보도 초록, 점멸, 빨강 / 3~5: 동·서쪽 횡단보도 초록, 점멸, 빨강 */
+const ctl=N.map(()=>{const dur=[Math.round(rnd(12,28)),FLASH,RED,Math.round(rnd(12,28)),FLASH,RED],ph=Math.random()*6|0;return{dur,ph,end:T+rnd(1,dur[ph])}});
+function runSignals(){for(const c of ctl)while(T>=c.end){c.ph=(c.ph+1)%6;c.end+=c.dur[c.ph]*(c.ph%3?1:rnd(.9,1.1))}}
+const first=arm=>arm==='nt'||arm==='st'?0:3;
 function fetchSignals(id){
   const item=ctl.map((c,i)=>{
-    const [e,,n]=c.dur,left=c.end-T,ew=[left,left+n+CLR,left+CLR,left][c.ph],ns=[left+CLR,left,left,left+e+CLR][c.ph];
     const o={itstId:String(1001+i),itstNm:N[i].nm,trsmUtcTime:Math.round(T*1000)};
-    for(const d of ['nt','et','st','wt'])if(d in N[i].nb){const x=d==='et'||d==='wt';o[d+'PdsgRmdrCs']=Math.max(0,Math.round((x?ew:ns)*10));o[d+'PdsgStatNm']=c.ph===(x?0:2)?'protected-Movement-Allowed':'stop-And-Remain'}
+    for(const arm of ARMS)if(arm in N[i].nb){
+      const p=(c.ph-first(arm)+6)%6;let left=c.end-T;
+      if(p>1)for(let q=p+1;q<6;q++)left+=c.dur[(first(arm)+q)%6];
+      o[arm+'PdsgRmdrCs']=Math.max(0,Math.round(left*10));
+      o[arm+'PdsgStatNm']=p===0?'protected-Movement-Allowed':p===1?'protected-clearance':'stop-And-Remain'}
     return o}).filter((_,i)=>id==null||i===id);
   return{header:{resultCode:'00',resultMsg:'NORMAL SERVICE.'},body:{items:{item},totalCount:item.length}};
 }
 let sig=[];
-function readSignals(){runSignals();sig=fetchSignals().body.items.item.map((o,i)=>{const r={};for(const d in N[i].nb)r[d]={go:o[d+'PdsgStatNm'].endsWith('Allowed'),left:o[d+'PdsgRmdrCs']/10};return r})}
-function wait(u,d,tau){ // tau초 뒤 도착하면 기다릴 시간
-  const s=sig[u][d],[e,,n]=ctl[u].dur,G=d==='et'||d==='wt'?e:n,C=e+n+2*CLR,R=C-G;
-  let q; // 초록이 시작된 뒤 지난 시간
-  if(s.go){if(tau<=s.left-NEED)return 0;if(tau<s.left)return s.left-tau+R;const p=(tau-s.left)%C;if(p<R)return R-p;q=p-R}
-  else{if(tau<s.left)return s.left-tau;q=(tau-s.left)%C}
-  return q<=G-NEED?0:C-q;
+function readSignals(){runSignals();sig=fetchSignals().body.items.item.map((o,i)=>{const r={};for(const arm in N[i].nb){const s=o[arm+'PdsgStatNm'];r[arm]={s:s.endsWith('Allowed')?'go':s.endsWith('clearance')?'flash':'stop',left:o[arm+'PdsgRmdrCs']/10}}return r})}
+function wait(i,arm,tau){ // tau초 뒤 횡단보도 앞에 도착하면 기다릴 시간
+  const s=sig[i][arm],D=ctl[i].dur,w=D[first(arm)],C=D.reduce((a,b)=>a+b);
+  if(s.s==='go'&&tau<s.left)return 0;
+  const next=s.left+(s.s==='go'?C-w:s.s==='flash'?C-w-FLASH:0); // 다음 초록이 켜지는 때
+  if(tau<next)return next-tau;
+  const p=(tau-next)%C;return p<w?0:C-p;
 }
 
 /* ---------- 길 계산 ---------- */
 function search(o,tau,byLen){
-  const D=N.map(()=>Infinity),P=[],done=new Set;D[o]=byLen?0:tau;
-  for(;;){let u=-1;for(const n of N)if(!done.has(n.i)&&D[n.i]<(u<0?Infinity:D[u]))u=n.i;
-    if(u<0||u===S.dest)break;done.add(u);
-    for(const d in N[u].nb){const v=N[u].nb[d],t=byLen?D[u]+len(u,v):D[u]+wait(u,d,D[u])+edge(u,v).t;if(t<D[v]){D[v]=t;P[v]=u}}}
-  const path=[S.dest];while(path[0]!==o)path.unshift(P[path[0]]);return path;
+  const D=V.map(()=>Infinity),P=[],done=new Set;D[o]=byLen?0:tau;let u;
+  for(;;){u=-1;for(let n=0;n<V.length;n++)if(!done.has(n)&&D[n]<(u<0?Infinity:D[u]))u=n;
+    if(node(u)===S.dest)break;done.add(u);
+    for(const e of V[u].out){const t=byLen?D[u]+e.L+(e.arm?.01:0):D[u]+(e.arm?wait(e.at,e.arm,D[u]):0)+full(u,e.v).t;if(t<D[e.v]-1e-9){D[e.v]=t;P[e.v]=u}}}
+  const path=[u];while(path[0]!==o)path.unshift(P[path[0]]);return path;
 }
-function cost(path,tau){const r={flat:0,hill:0,wait:0,legs:[]};let t=tau;
-  for(let k=0;k<path.length-1;k++){const u=path[k],v=path[k+1],d=dirOf(u,v),w=wait(u,d,t),e=edge(u,v);t+=w+e.t;r.wait+=w;r.flat+=e.flat;r.hill+=e.hill;r.legs.push({u,v,d,w,e})}
+function cost(path,tau){const r={flat:0,hill:0,wait:0,legs:[]};let t=tau,cross=0,cw=0,ct=0;
+  for(let k=0;k<path.length-1;k++){const u=path[k],v=path[k+1],l=link(u,v),w=l.arm?wait(l.at,l.arm,t):0,e=full(u,v);t+=w+e.t;r.wait+=w;r.flat+=e.flat;r.hill+=e.hill;
+    if(l.d){r.legs.push({u:node(u),v:node(v),d:l.d,L:l.L,cross,w:cw,t:ct+e.t});cross=cw=ct=0}else{if(l.arm)cross++;cw+=w;ct+=w+e.t}}
   r.total=t;return r}
-const mk=()=>({n:S.start,to:null,p:0,path:[],flat:0,hill:0,wait:0,done:S.start===S.dest});
+const corner=i=>i*4+(N[i].r<ROWS/2?(N[i].c<COLS/2?2:3):(N[i].c<COLS/2?1:0));
+const mk=()=>({n:corner(S.start),to:null,p:0,path:[],flat:0,hill:0,wait:0,held:false,done:S.start===S.dest});
 let me,gh,walking=false,changes=0,changedAt=0;
 const origin=w=>w.to??w.n, rest=w=>w.to==null?{t:0,flat:0,hill:0}:edge(w.n,w.to,w.p);
 function plan(w,smart,force){if(w.done)return;const o=origin(w),tau=rest(w).t;
   if(!smart){if(force||w.path[0]!==o)w.path=search(o,tau,true);return}
   const nw=search(o,tau);
-  if(force||w.path[0]!==o||w.path.at(-1)!==S.dest){w.path=nw;return}
+  if(force||w.path[0]!==o||node(w.path.at(-1))!==S.dest){w.path=nw;return}
   if(nw.join()!==w.path.join()&&cost(nw,tau).total<cost(w.path,tau).total-1.5){w.path=nw;changes++;changedAt=T}
 }
 function sum(w){const r=rest(w),c=w.done?{flat:0,hill:0,wait:0,legs:[]}:cost(w.path,r.t),o={flat:w.flat+r.flat+c.flat,hill:w.hill+r.hill+c.hill,wait:w.wait+c.wait,legs:c.legs};
   o.total=o.flat+o.hill+o.wait;o.left=r.t+c.wait+c.flat+c.hill;return o}
 function step(w,dt){
   while(dt>1e-6&&!w.done){
-    if(w.to==null){const v=w.path[1],s=sig[w.n][dirOf(w.n,v)];if(s.go&&s.left>=NEED){w.to=v;w.p=0;w.path.shift()}else{w.wait+=dt;return}}
-    const L=len(w.n,w.to),v=speed(w.n,w.to,w.p),use=Math.min(dt,(1-w.p)*L/v),ds=v*use;
+    if(w.to==null){
+      if(node(w.n)===S.dest){w.done=true;w.held=false;return}
+      const l=link(w.n,w.path[1]);
+      if(l.arm&&sig[l.at][l.arm].s!=='go'){w.held=true;w.wait+=dt;return} // 빨간불이나 점멸이면 횡단보도 앞에서 멈춤
+      w.held=false;w.to=l.v;w.p=0;w.path.shift()}
+    const L=link(w.n,w.to).L,v=speed(w.n,w.to,w.p),use=Math.min(dt,(1-w.p)*L/v),ds=v*use;
     w.p+=ds/L;w.flat+=ds/base();w.hill+=use-ds/base();dt-=use;
-    if(w.p>=1-1e-9){w.n=w.to;w.to=null;w.p=0;if(w.n===S.dest)w.done=true}
+    if(w.p>=1-1e-9){w.n=w.to;w.to=null;w.p=0;if(node(w.n)===S.dest)w.done=true}
   }
 }
 function reset(){walking=false;me=mk();gh=mk();changes=0;changedAt=0;plan(me,true,true);plan(gh,false,true);label()}
 function label(){$('walk').textContent=walking?'처음으로':me.done&&S.start!==S.dest?'다시 걷기':'걷기 시작 ('+(S.rate===1?10:S.rate)+'배속)'}
 
 /* ---------- 그리기 ---------- */
-const svg=$('map');let W=0,k=1,ox=0,oy=0;const px=x=>ox+x*k,py=y=>oy+y*k,f=n=>n.toFixed(1);
+const svg=$('map');let W=0,k=1,ox=0,oy=0,R=12;const px=x=>ox+x*k,py=y=>oy+y*k,f=n=>n.toFixed(1);
+const vx=v=>px(N[V[v].i].x)+SX[V[v].c]*R, vy=v=>py(N[V[v].i].y)+SY[V[v].c]*R;
 function drawMap(){
-  W=svg.clientWidth;if(!W)return;const m=W<520?26:44;ox=m;oy=m+28;k=(W-2*m)/520;const H=Math.round(395*k+2*m+34);
+  W=svg.clientWidth;if(!W)return;const m=W<520?28:46;ox=m;oy=m+30;k=(W-2*m)/520;R=Math.min(17,Math.max(12,13*k));const H=Math.round(395*k+2*m+36);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
   let s='<defs><clipPath id="cp"><rect width="'+W+'" height="'+H+'" rx="12"/></clipPath></defs><g clip-path="url(#cp)">';
   if(S.hill)for(const h of hills)for(const [q,o] of [[.12,.16],[.3,.2],[.5,.24],[.7,.3],[.88,.4]]){const z=Math.sqrt(-2*Math.log(q));s+=`<ellipse cx="${f(px(h.x))}" cy="${f(py(h.y))}" rx="${f(h.a*z*k)}" ry="${f(h.b*z*k)}" fill="var(--hill)" opacity="${f(o*h.k*(.35+S.hill/40)*10)/10}"/>`}
   const cell=(r,c,u,v)=>{const g=i=>N[r*COLS+i],a=g(c),b=g(c+1),d=N[(r+1)*COLS+c],e=N[(r+1)*COLS+c+1],l=(p,q)=>(p*(1-u)+q*u);return[px(l(a.x,b.x)*(1-v)+l(d.x,e.x)*v),py(l(a.y,b.y)*(1-v)+l(d.y,e.y)*v)]};
+  const B=[[[.24,.24,.46,.76],[.56,.24,.76,.44],[.56,.56,.76,.76]],[[.24,.24,.76,.42],[.24,.56,.44,.76],[.56,.56,.76,.76]],[[.24,.24,.4,.45],[.52,.24,.76,.45],[.24,.58,.76,.76]],[[.24,.24,.44,.46],[.24,.58,.44,.76],[.56,.24,.76,.76]]];
   for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS-1;c++){
     const q=(a,b,x,y,fl)=>`<path d="M${[[a,b],[x,b],[x,y],[a,y]].map(p=>cell(r,c,...p).map(f).join()).join('L')}Z" fill="${fl}" stroke="${fl}" stroke-width="3" stroke-linejoin="round"/>`;
-    if(r===1&&c<2){s+=q(c?.0:.17,.17,c?.6:1,.83,'var(--park)');for(const [x,y] of c?[[.12,.35],[.35,.7],[.48,.32]]:[[.3,.35],[.42,.7],[.62,.38],[.8,.66]]){const [a,b]=cell(r,c,x,y);s+=`<circle cx="${f(a)}" cy="${f(b+3)}" r="${f(8*k)}" opacity=".18"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(8*k)}" fill="var(--tree)"/>`}continue}
-    const t=(r*3+c*5)%4;
-    s+='<g opacity=".8">'+(t===0?q(.2,.2,.46,.8,'var(--bld)')+q(.56,.2,.8,.44,'var(--bld)')+q(.56,.56,.8,.8,'var(--bld)'):t===1?q(.2,.2,.8,.42,'var(--bld)')+q(.2,.56,.44,.8,'var(--bld)')+q(.56,.56,.8,.8,'var(--bld)'):t===2?q(.2,.2,.4,.45,'var(--bld)')+q(.5,.2,.8,.45,'var(--bld)')+q(.2,.58,.8,.8,'var(--bld)'):q(.2,.2,.44,.46,'var(--bld)')+q(.2,.58,.44,.8,'var(--bld)')+q(.56,.2,.8,.8,'var(--bld)'))+'</g>'}
-  const rw=Math.max(9,15*k);
-  s+=`<g stroke="var(--road)" stroke-width="${f(rw)}" stroke-linecap="round">`;
-  for(const a of N)for(const d of ['et','st'])if(d in a.nb){const b=N[a.nb[d]];s+=`<path d="M${f(px(a.x))},${f(py(a.y))}L${f(px(b.x))},${f(py(b.y))}"/>`}
-  s+='</g>';
-  s+=`<path id="rg" fill="none" stroke="var(--soft)" stroke-width="13" stroke-opacity=".42" stroke-linejoin="round" stroke-linecap="round"/><path id="rm" fill="none" stroke="var(--blue)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(r===1&&c<2){s+=q(c?.0:.2,.22,c?.6:1,.78,'var(--park)');for(const [x,y] of c?[[.12,.35],[.35,.68],[.48,.34]]:[[.32,.36],[.42,.68],[.62,.38],[.8,.65]]){const [a,b]=cell(r,c,x,y);s+=`<circle cx="${f(a)}" cy="${f(b+3)}" r="${f(8*k)}" opacity=".18"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(8*k)}" fill="var(--tree)"/>`}continue}
+    s+='<g opacity=".8">'+B[(r*3+c*5)%4].map(b=>q(...b,'var(--bld)')).join('')+'</g>'}
+  const roads=N.flatMap(a=>['et','st'].filter(d=>d in a.nb).map(d=>{const b=N[a.nb[d]];return`M${f(px(a.x))},${f(py(a.y))}L${f(px(b.x))},${f(py(b.y))}`})).join('');
+  const sq=(h,c)=>N.map(a=>`<rect x="${f(px(a.x)-h)}" y="${f(py(a.y)-h)}" width="${f(2*h)}" height="${f(2*h)}" rx="3" fill="${c}"/>`).join('');
+  s+=`<path d="${roads}" fill="none" stroke="var(--side)" stroke-width="${f(2*R+9)}"/>${sq(R+4.5,'var(--side)')}<path d="${roads}" fill="none" stroke="var(--road)" stroke-width="${f(2*R-9)}"/>${sq(R-4.5,'var(--road)')}`;
   if(S.hill>=4)s+=`<text x="${f(px(328))}" y="${f(py(194))}" fill="var(--ink)">언덕 ${S.hill}m</text>`;
   s+=`<text x="${f(px(95))}" y="${f(py(196))}" fill="var(--ink)">공원</text>`;
   for(const a of N){const x=px(a.x),y=py(a.y);
-    for(const d in a.nb)s+=`<rect id="a${a.i}${d}" x="${f(x-3)}" y="${f(y-21)}" width="6" height="13" rx="2" transform="rotate(${DA[d]} ${f(x)} ${f(y)})"/>`;
-    s+=`<circle cx="${f(x)}" cy="${f(y)}" r="11" fill="var(--bg)"/><text id="t${a.i}" x="${f(x)}" y="${f(y+.5)}" fill="var(--ink)"></text>`}
-  const pin=(i,t,c)=>{const a=N[i],w=46,x=Math.min(W-w/2-4,Math.max(w/2+4,px(a.x))),y=py(a.y)-37;return`<rect x="${f(x-w/2)}" y="${f(y-12)}" width="${w}" height="24" rx="6" fill="${c}"/><text x="${f(x)}" y="${f(y+.5)}" fill="var(--bg)">${t}</text>`};
+    ARMS.forEach((arm,c)=>{if(!(arm in a.nb))return;const p=a.i*4+c,q=a.i*4+(c+1)%4,h=arm==='nt'||arm==='st',e=4.5;
+      const x1=vx(p),y1=vy(p),x2=vx(q),y2=vy(q),sx=Math.sign(x2-x1)*e,sy=Math.sign(y2-y1)*e;
+      s+=`<path id="a${a.i}${arm}" d="M${f(x1+(h?sx:0))},${f(y1+(h?0:sy))}L${f(x2-(h?sx:0))},${f(y2-(h?0:sy))}" stroke-width="9" stroke-dasharray="3.4 1.6"/>`});
+    s+=`<text id="t${a.i}" x="${f(x)}" y="${f(y+.5)}" style="fill:#fff"></text>`}
+  s+=`<path id="rg" fill="none" stroke="var(--soft)" stroke-width="9" stroke-opacity=".5" stroke-linejoin="round" stroke-linecap="round"/><path id="rm" fill="none" stroke="var(--blue)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const pin=(i,t,c)=>{const a=N[i],w=46,x=Math.min(W-w/2-4,Math.max(w/2+4,px(a.x))),y=py(a.y)-R-21;return`<rect x="${f(x-w/2)}" y="${f(y-12)}" width="${w}" height="24" rx="6" fill="${c}"/><text x="${f(x)}" y="${f(y+.5)}" fill="var(--bg)">${t}</text>`};
   s+=pin(S.start,'출발','var(--ink)')+pin(S.dest,'도착','var(--blue)');
-  s+=`<g id="wg"><circle r="8" fill="var(--soft)" stroke="var(--bg)" stroke-width="3"/></g><g id="wm"><circle r="11" fill="var(--blue)" stroke="var(--bg)" stroke-width="3"/><circle cy="-2.6" r="2.4" fill="var(--bg)"/><path d="M-3.4,5a3.4,4 0 0 1 6.8,0z" fill="var(--bg)"/></g></g>`;
-  for(const a of N)s+=`<circle class="hit" data-i="${a.i}" tabindex="0" role="button" aria-label="${a.nm}" cx="${f(px(a.x))}" cy="${f(py(a.y))}" r="24"><title>${a.nm}</title></circle>`;
+  const man=(id,c)=>`<g id="${id}"><circle r="9" fill="${c}" stroke="var(--bg)" stroke-width="2.5"/><circle cy="-2.4" r="2.1" fill="var(--bg)"/><path d="M-3,4.4a3,3.8 0 0 1 6,0z" fill="var(--bg)"/><g class="hold"><rect x="-31" y="-36" width="62" height="22" rx="6" fill="var(--stop)"/><path d="M-4,-14.5h8l-4,5z" fill="var(--stop)"/><text y="-24.5" fill="var(--bg)"></text></g></g>`;
+  s+=man('wg','var(--soft)')+man('wm','var(--blue)')+'</g>';
+  for(const a of N)s+=`<circle class="hit" data-i="${a.i}" tabindex="0" role="button" aria-label="${a.nm}" cx="${f(px(a.x))}" cy="${f(py(a.y))}" r="26"><title>${a.nm}</title></circle>`;
   const fc=document.activeElement?.dataset?.i;svg.innerHTML=s;if(fc!=null)svg.querySelector(`[data-i="${fc}"]`)?.focus();
 }
-const pos=w=>{const a=N[w.n],b=w.to==null?a:N[w.to];return[px(a.x+(b.x-a.x)*w.p),py(a.y+(b.y-a.y)*w.p)]};
-const line=w=>w.done?'':'M'+[pos(w),...w.path.map(i=>[px(N[i].x),py(N[i].y)])].map(p=>p.map(f).join()).join('L');
-function drawLive(){
-  if(!W)return;
-  for(const a of N){for(const d in a.nb)$('a'+a.i+d).setAttribute('fill',sig[a.i][d].go?'var(--go)':'var(--stop)');$('t'+a.i).textContent=Math.max(0,Math.ceil(ctl[a.i].end-T))}
+const pos=w=>{const a=w.n,b=w.to??w.n;return[vx(a)+(vx(b)-vx(a))*w.p,vy(a)+(vy(b)-vy(a))*w.p]};
+const line=w=>w.done?'':'M'+[pos(w),...w.path.map(v=>[vx(v),vy(v)])].map(p=>p.map(f).join()).join('L');
+const holdLeft=w=>{const l=link(w.n,w.path[1]);return Math.max(1,Math.ceil(wait(l.at,l.arm,0)))};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function drawLive(now=0){
+  if(!W)return;const dim=calm.matches||now%800<400?.4:1;
+  for(const a of N){for(const arm in a.nb){const e=$('a'+a.i+arm),s=sig[a.i][arm].s;e.setAttribute('stroke',s==='stop'?'var(--stop)':'var(--go)');e.setAttribute('opacity',s==='flash'?dim:1)}
+    const c=ctl[a.i],p=c.ph%3;$('t'+a.i).textContent=p===2?'':Math.ceil(c.end-T+(p?0:FLASH))}
   $('rg').setAttribute('d',line(gh));$('rm').setAttribute('d',line(me));
-  const p=pos(me),q=pos(gh);$('wm').setAttribute('transform',`translate(${f(p[0])} ${f(p[1])})`);$('wg').setAttribute('transform',`translate(${f(q[0])} ${f(q[1])})`);$('wg').style.display=walking||gh.n!==S.start?'':'none';
+  for(const [id,w] of [['wg',gh],['wm',me]]){const g=$(id),p=pos(w),h=g.querySelector('.hold');g.setAttribute('transform',`translate(${f(p[0])} ${f(p[1])})`);h.style.display=w.held?'':'none';if(w.held)h.querySelector('text').textContent='대기 '+holdLeft(w)}
+  $('wg').style.display=walking||gh.done&&S.start!==S.dest?'':'none';
 }
 const tm=s=>{s=Math.max(0,Math.round(s));return s<60?s+'초':(s/60|0)+'분 '+(s%60?s%60+'초':'')};
 function drawText(){
-  const a=sum(me),b=sum(gh),L=a.legs[0];
+  const a=sum(me),b=sum(gh);
   $('eta').textContent=me.done?(S.start===S.dest?'도착지를 골라 주세요':tm(a.total)+' 걸려 도착'):tm(a.left)+(walking?' 남음':'');
-  let n;
+  let n;const nx=me.done?null:link(me.n,me.to??me.path[1]);
   if(me.done)n=S.start===S.dest?'출발지와 도착지가 같습니다.':N[S.dest].nm+'에 도착했습니다.';
-  else if(me.to!=null)n=N[me.to].nm+'까지 걷는 중'+(L?`, 다음은 ${DN[L.d]}으로`:'');
-  else n=L.w<1?`${DN[L.d]} 초록불입니다. 지금 건너세요.`:`${DN[L.d]} 신호를 ${tm(L.w)} 기다렸다 건너세요.`;
+  else if(me.held)n=`${N[nx.at].nm} ${DN[nx.arm]} 횡단보도에서 신호를 ${holdLeft(me)}초 기다립니다.`;
+  else if(me.to!=null)n=nx.arm?`초록불에 ${N[nx.at].nm} ${DN[nx.arm]} 횡단보도를 건너는 중입니다.`:nx.d?`${DN[nx.d]} ${N[node(me.to)].nm}까지 인도를 걷는 중입니다.`:'모퉁이를 도는 중입니다.';
+  else{const l=a.legs[0];n=`${DN[l.d]} ${N[l.v].nm} 쪽으로 출발하세요.`+(l.cross?` 먼저 횡단보도를 ${l.cross}번 건넙니다.`:'')}
   $('now').textContent=n;
   const diff=Math.round(b.total)-Math.round(a.total),same=!walking&&!me.done&&me.path.join()===gh.path.join();
   $('verdict').textContent=S.start===S.dest?'비교할 길이 없습니다':same?'지금은 최단거리 길이 가장 빠릅니다':diff>0?`최단거리 길보다 ${tm(diff)} 빠릅니다`:diff<0?`이번에는 최단거리 길이 ${tm(-diff)} 빠릅니다`:'최단거리 길과 시간이 같습니다';
   const mx=Math.max(a.total,b.total,1);
   $('cmp').innerHTML=[['추천 동선',a,'var(--blue)'],['최단거리 길',b,'var(--soft)']].map(([t,o,c])=>{const h=Math.max(0,o.hill),fl=o.total-h-o.wait;return`<div class="cmp"><div class="top"><span>${t}</span><span>${tm(o.total)}</span></div><div class="track"><i style="width:${fl/mx*100}%;background:${c}"></i><i style="width:${h/mx*100}%;background:var(--hill)"></i><i style="width:${o.wait/mx*100}%;background:var(--stop)"></i></div><div class="parts"><b style="color:${c}">걷기</b> ${tm(fl)}, <b style="color:var(--hill)">언덕</b> +${tm(h)}, <b style="color:var(--stop)">신호 대기</b> ${tm(o.wait)}</div></div>`}).join('');
   $('log').textContent=changes?`신호에 맞춰 동선을 ${changes}번 바꿨습니다.${T-changedAt<15?' 방금 새 길로 바꿨습니다.':''}`:'신호가 바뀌면 순서도 바로 바뀝니다.';
-  $('steps').innerHTML=a.legs.map(l=>{const g=(alt(N[l.v].x,N[l.v].y)-alt(N[l.u].x,N[l.u].y));return`<li><svg viewBox="0 0 28 28" aria-hidden="true"><path transform="rotate(${DA[l.d]} 14 14)" d="M14 24V5M6 13l8-8 8 8" fill="none" stroke="var(--blue)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${N[l.v].nm}까지 ${DN[l.d]} ${Math.round(len(l.u,l.v))}m<small>${l.w<1?'기다림 없음':'신호 대기 '+tm(l.w)}${g>2.5?`, 오르막 ${Math.round(g)}m`:g<-2.5?`, 내리막 ${Math.round(-g)}m`:''}</small></span><span>${tm(l.w+l.e.t)}</span></li>`}).join('')||'<li><span></span><span>남은 길이 없습니다.</span><span></span></li>';
-  const c=me.done?S.dest:origin(me);$('apin').textContent=N[c].nm;$('json').textContent=JSON.stringify(fetchSignals(c),null,2);
+  $('steps').innerHTML=a.legs.map(l=>{const g=alt(N[l.v].x,N[l.v].y)-alt(N[l.u].x,N[l.u].y);return`<li><svg viewBox="0 0 28 28" aria-hidden="true"><path transform="rotate(${DA[l.d]} 14 14)" d="M14 24V5M6 13l8-8 8 8" fill="none" stroke="var(--blue)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${N[l.v].nm}까지 ${DN[l.d]} ${Math.round(l.L)}m<small>${l.cross?`횡단보도 ${l.cross}번, ${l.w<1?'기다림 없음':'신호 대기 '+tm(l.w)}`:'횡단보도 없음'}${g>2.5?`, 오르막 ${Math.round(g)}m`:g<-2.5?`, 내리막 ${Math.round(-g)}m`:''}</small></span><span>${tm(l.t)}</span></li>`}).join('')||`<li><span></span><span>${me.done?'남은 길이 없습니다.':'곧 도착합니다.'}</span><span></span></li>`;
+  const c=me.done?S.dest:node(origin(me));$('apin').textContent=N[c].nm;$('json').textContent=JSON.stringify(fetchSignals(c),null,2);
 }
 
 /* ---------- 조작 ---------- */
 const setRate=r=>{S.rate=r;$('rate-'+r).checked=true};
 $('walk').onclick=()=>{if(walking||me.done){reset();drawText();drawLive();return}if(S.start===S.dest)return;if(S.rate===1)setRate(10);me=mk();gh=mk();plan(me,true,true);plan(gh,false,true);walking=true;changes=0;label()};
-const choose=i=>{if(S.pick==='start'){S.start=i;reset()}else{S.dest=i;if(!walking||me.done||gh.done)reset();else{if(me.to==null&&me.n===i)me.done=true;if(gh.to==null&&gh.n===i)gh.done=true;plan(me,true,true);plan(gh,false,true)}}drawMap();drawLive();drawText()};
+const choose=i=>{if(S.pick==='start'){S.start=i;reset()}else{S.dest=i;if(!walking||me.done||gh.done)reset();else{for(const w of [me,gh])if(w.to==null&&node(w.n)===i){w.done=true;w.held=false}plan(me,true,true);plan(gh,false,true)}}drawMap();drawLive();drawText()};
 svg.addEventListener('click',e=>{const i=e.target.dataset?.i;if(i!=null)choose(+i)});
 svg.addEventListener('keydown',e=>{const i=e.target.dataset?.i;if(i!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(+i)}});
 document.querySelectorAll('[name=pick]').forEach(e=>e.onchange=()=>S.pick=e.value);
@@ -243,11 +273,11 @@ document.querySelectorAll('[name=pace]').forEach(e=>e.onchange=()=>{S.pace=+e.va
 $('hill').oninput=e=>{S.hill=+e.target.value;$('hillv').textContent=S.hill+'m';plan(me,true,true);drawMap();drawLive();drawText()};
 $('copy').onclick=async()=>{let t='복사됨';try{await navigator.clipboard.writeText($('json').textContent)}catch{t='복사 실패'}$('copy').textContent=t;setTimeout(()=>$('copy').textContent='복사',1500)};
 
-const calm=matchMedia('(prefers-reduced-motion:reduce)');let last=0,lt=0,ld=0;
+let last=0,lt=0,ld=0;
 function frame(now){
   const real=Math.min(.1,(now-last)/1000||0);last=now;let dt=real*S.rate;
   while(dt>0){const h=Math.min(.5,dt);dt-=h;T+=h;readSignals();if(walking){plan(me,true);step(me,h);step(gh,h);if(me.done&&gh.done){walking=false;setRate(1);label()}}}
-  if(!calm.matches||now-ld>900){ld=now;drawLive()}
+  if(!calm.matches||now-ld>900){ld=now;drawLive(now)}
   if(now-lt>(walking?250:1000)){lt=now;if(!walking)plan(me,true);drawText()}
   requestAnimationFrame(frame);
 }
